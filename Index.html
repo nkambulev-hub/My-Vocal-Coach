@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Vocal Coach</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#faf7fc;color:#30263b;margin:0}
+header{background:#7955a5;color:white;padding:28px 20px;text-align:center}
+main{max-width:600px;margin:auto;padding:18px}
+.card{background:white;border-radius:16px;padding:20px;margin:14px 0;box-shadow:0 2px 12px #30263b12}
+button,select{padding:12px;border-radius:10px;font-size:16px;margin:4px}
+button{background:#7955a5;color:white;border:0;cursor:pointer}
+select{width:100%}
+#clock{font-size:48px;text-align:center;font-weight:bold}
+small{color:#675b71}
+</style>
+</head>
+<body>
+<header><h1>🎤 My Vocal Coach</h1><p>Breathe • Sing • Release • Reset</p></header>
+<main>
+<div class="card"><h2>Your 10-minute practice</h2><p id="progress">Ready to begin</p></div>
+<div class="card">
+<h2>Guided exercises</h2>
+<select id="pick"></select>
+<p id="guide"></p>
+<div id="clock"></div>
+<button onclick="start()">Start</button>
+<button onclick="pause()">Pause</button>
+<button onclick="reset()">Reset</button>
+<button onclick="speak()">🔊 Hear instructions</button>
+<button onclick="tone()">♪ Reference tone</button>
+<button onclick="complete()">Mark complete ✓</button>
+<p><small>Stay at a comfortable pitch and volume. Stop if you feel strain or pain.</small></p>
+</div>
+<div class="card"><h2>Practice history</h2><p id="history"></p><button onclick="save()">Save today's practice</button></div>
+<div class="card"><h2>Daily reminders</h2><p>Set a daily reminder in your iPhone Calendar for your preferred time. This website cannot send notifications on its own.</p></div>
+</main>
+<script>
+const ex=[
+["Relaxed breathing",60,"Relax your shoulders. Breathe in gently and breathe out slowly. Do not force your breath."],
+["Gentle humming",120,"Hum mmm softly at a comfortable pitch. Pause between each short hum."],
+["Ooh sounds and glides",120,"Sing a soft ooh with a tiny rise and fall. Release gently and breathe."],
+["Comfortable scales",120,"Sing small steps up and down on oo. Do not push higher than feels comfortable."],
+["Smooth phrase endings",180,"Sing a short phrase such as You are holy. Let the last syllable fade, stop and reset your breath."]
+];
+let i=0,left=60,t=null,done=new Set();
+const el=x=>document.getElementById(x);
+const date=()=>new Date().toLocaleDateString("en-CA");
+ex.forEach((e,j)=>el("pick").add(new Option((j+1)+". "+e[0],j)));
+function show(){
+el("guide").textContent=ex[i][2];
+el("clock").textContent=String(Math.floor(left/60)).padStart(2,"0")+":"+String(left%60).padStart(2,"0");
+el("progress").textContent=done.size+" of 5 exercises completed today";
+let h=JSON.parse(localStorage.getItem("mvc-history")||"[]");
+el("history").textContent=h.length?"Practice days saved: "+h.length+". Last: "+h[h.length-1]:"No sessions saved yet.";
+}
+function pause(){clearInterval(t);t=null}
+function reset(){pause();left=ex[i][1];show()}
+el("pick").onchange=e=>{i=+e.target.value;reset()};
+function start(){if(t)return;t=setInterval(()=>{left--;show();if(left<=0){pause();complete()}},1000)}
+function complete(){done.add(i);localStorage.setItem("mvc-today",JSON.stringify({date:date(),done:[...done]}));show()}
+function save(){
+let h=JSON.parse(localStorage.getItem("mvc-history")||"[]");
+if(!h.includes(date()))h.push(date());
+localStorage.setItem("mvc-history",JSON.stringify(h));show();alert("Practice saved!");
+}
+function speak(){
+if(!window.speechSynthesis)return alert("Speech unavailable");
+speechSynthesis.cancel();
+let u=new SpeechSynthesisUtterance(ex[i][2]);u.rate=.85;speechSynthesis.speak(u);
+}
+function tone(){
+let C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+let c=new C(),o=c.createOscillator(),g=c.createGain();
+o.frequency.value=220;g.gain.setValueAtTime(.06,c.currentTime);
+g.gain.exponentialRampToValueAtTime(.001,c.currentTime+1);
+o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+1);
+o.onended=()=>c.close();
+}
+try{let x=JSON.parse(localStorage.getItem("mvc-today")||"null");if(x&&x.date===date())done=new Set(x.done)}catch(e){}
+show();
+</script>
+</body>
+</html>
